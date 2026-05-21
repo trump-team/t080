@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gmail Forge – Generate & Send (EmailJS)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        .email-chip { background: #e0e7ff; border-radius: 20px; padding: 4px 12px; font-size: 0.75rem; display: inline-block; margin: 4px; font-family: monospace; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-50 to-gray-100 p-5 md:p-8 font-sans">
+
+<div class="max-w-6xl mx-auto">
+    <div class="text-center mb-8">
+        <h1 class="text-4xl font-black bg-gradient-to-r from-blue-700 to-red-500 bg-clip-text text-transparent">📧 Gmail Forge</h1>
+        <p class="text-gray-600">Generate thousands of realistic Gmails • Send via EmailJS (no backend needed)</p>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-6">
+        <!-- LEFT: Name pool -->
+        <div class="bg-white rounded-2xl shadow-lg p-5">
+            <div class="flex justify-between items-center border-b pb-2 mb-3">
+                <h2 class="text-xl font-bold"><i class="fas fa-tag text-blue-500"></i> Name pool (20‑30 names)</h2>
+                <div class="flex gap-2">
+                    <button id="addNameBtn" class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm"><i class="fas fa-plus"></i> Add</button>
+                    <button id="suggestBtn" class="bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-sm"><i class="fas fa-magic"></i> Suggest 20</button>
+                    <button id="resetBtn" class="bg-gray-100 text-gray-600 px-3 py-1 rounded-full text-sm"><i class="fas fa-undo"></i> Reset</button>
+                </div>
+            </div>
+            <div id="namesContainer" class="max-h-96 overflow-y-auto grid grid-cols-2 gap-2 mb-2"></div>
+            <p class="text-xs text-gray-400 mt-2">Add at least 5 names. Generator combines 2‑5 names + numbers.</p>
+        </div>
+
+        <!-- RIGHT: Generation & EmailJS sending -->
+        <div class="bg-white rounded-2xl shadow-lg p-5">
+            <h2 class="text-xl font-bold border-b pb-2 mb-3"><i class="fas fa-cogs text-green-600"></i> Generate addresses</h2>
+            <div class="mb-4">
+                <label class="block text-sm font-medium">How many Gmails?</label>
+                <input type="number" id="emailCount" value="2000" min="10" max="10000" step="100" class="border rounded-xl px-3 py-2 w-full">
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium">Name combinations (2‑5 names always)</label>
+                <div class="flex flex-wrap gap-3 text-sm">
+                    <label><input type="checkbox" id="combo2" checked> 2 names</label>
+                    <label><input type="checkbox" id="combo3" checked> 3 names</label>
+                    <label><input type="checkbox" id="combo4" checked> 4 names</label>
+                    <label><input type="checkbox" id="combo5" checked> 5 names</label>
+                </div>
+            </div>
+            <button id="generateBtn" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 rounded-xl shadow transition"><i class="fas fa-envelope-open-text mr-2"></i> Generate Gmail addresses</button>
+
+            <div class="mt-5">
+                <div class="flex justify-between items-center mb-2">
+                    <span id="countBadge" class="bg-gray-200 px-3 py-1 rounded-full text-sm">0 addresses</span>
+                    <button id="copyBtn" class="text-blue-600 text-sm"><i class="far fa-copy"></i> Copy all</button>
+                </div>
+                <div id="emailOutput" class="bg-gray-50 rounded-xl p-3 max-h-80 overflow-y-auto border min-h-[200px] font-mono text-xs">
+                    <div class="text-gray-400 text-center py-10">✨ Click "Generate" – thousands of Gmails will appear</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- EmailJS sender panel -->
+    <div class="bg-white rounded-2xl shadow-lg p-5 mt-6">
+        <h2 class="text-xl font-bold border-b pb-2 mb-3"><i class="fas fa-paper-plane text-red-500"></i> Send using EmailJS</h2>
+        <div class="grid md:grid-cols-2 gap-4">
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-sm font-medium">EmailJS Public Key</label>
+                    <input type="text" id="emailjsPublicKey" placeholder="Your Public Key" class="border rounded-xl px-3 py-2 w-full">
+                    <p class="text-xs text-gray-500">Get it from <a href="https://dashboard.emailjs.com/admin/integration" target="_blank" class="text-blue-600">EmailJS Integration</a></p>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium">Service ID</label>
+                    <input type="text" id="emailjsServiceId" placeholder="service_xxxx" class="border rounded-xl px-3 py-2 w-full">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium">Template ID</label>
+                    <input type="text" id="emailjsTemplateId" placeholder="template_xxxx" class="border rounded-xl px-3 py-2 w-full">
+                </div>
+            </div>
+            <div class="space-y-3">
+                <input type="text" id="senderName" placeholder="Your name (optional)" class="border rounded-xl px-3 py-2 w-full">
+                <input type="email" id="senderEmail" placeholder="Your email (reply‑to)" class="border rounded-xl px-3 py-2 w-full">
+                <input type="text" id="emailSubject" placeholder="Subject" class="border rounded-xl px-3 py-2 w-full">
+                <textarea id="emailMessage" rows="3" placeholder="Your message..." class="border rounded-xl px-3 py-2 w-full resize-none"></textarea>
+                <button id="sendEmailjsBtn" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-2 rounded-xl transition disabled:opacity-50" disabled><i class="fas fa-broadcast-tower mr-2"></i> Send to ALL generated (BCC)</button>
+                <div id="sendStatus" class="text-sm text-center hidden"></div>
+            </div>
+        </div>
+        <div class="mt-3 text-xs text-gray-500 bg-yellow-50 p-2 rounded-lg">
+            <i class="fas fa-info-circle"></i> <strong>How to use:</strong> 1) Generate emails. 2) Fill EmailJS credentials (free account). 3) Write message → Send. All recipients will receive a BCC email (max 500 per day on free plan). <a href="https://www.emailjs.com/docs/" target="_blank" class="text-blue-600">EmailJS docs</a>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---------- DOM elements ----------
+    const namesContainer = document.getElementById('namesContainer');
+    const generateBtn = document.getElementById('generateBtn');
+    const emailOutputDiv = document.getElementById('emailOutput');
+    const countBadge = document.getElementById('countBadge');
+    const copyBtn = document.getElementById('copyBtn');
+    const addNameBtn = document.getElementById('addNameBtn');
+    const suggestBtn = document.getElementById('suggestBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const emailCountInput = document.getElementById('emailCount');
+    const combo2 = document.getElementById('combo2');
+    const combo3 = document.getElementById('combo3');
+    const combo4 = document.getElementById('combo4');
+    const combo5 = document.getElementById('combo5');
+
+    // EmailJS fields
+    const publicKeyInput = document.getElementById('emailjsPublicKey');
+    const serviceIdInput = document.getElementById('emailjsServiceId');
+    const templateIdInput = document.getElementById('emailjsTemplateId');
+    const senderName = document.getElementById('senderName');
+    const senderEmail = document.getElementById('senderEmail');
+    const emailSubject = document.getElementById('emailSubject');
+    const emailMessage = document.getElementById('emailMessage');
+    const sendEmailjsBtn = document.getElementById('sendEmailjsBtn');
+    const sendStatusDiv = document.getElementById('sendStatus');
+
+    let currentEmails = [];
+
+    // ---------- Name management ----------
+    const DEFAULT_NAMES = [
+        "alex", "maria", "chris", "jordan", "taylor", "sam", "jessie", "casey", "riley", "jamie",
+        "skyler", "emery", "quinn", "finley", "avery", "blake", "dakota", "logan", "parker", "reese"
+    ];
+    const SUGGESTIONS = [
+        "olivia", "liam", "emma", "noah", "amelia", "elijah", "sophia", "lucas", "mia", "oliver",
+        "isabella", "ezra", "ava", "leo", "charlotte", "mason", "harper", "ethan", "evelyn", "logan"
+    ];
+
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m]));
+    }
+
+    function renderNameInputs(namesArray) {
+        namesContainer.innerHTML = '';
+        namesArray.forEach((name, idx) => {
+            const div = document.createElement('div');
+            div.className = 'flex items-center gap-1';
+            div.innerHTML = `
+                <input type="text" value="${escapeHtml(name)}" class="name-field border border-gray-300 rounded-lg px-2 py-1 text-sm w-full">
+                <button class="remove-name text-red-400 hover:text-red-700 text-sm px-1" data-idx="${idx}"><i class="fas fa-times-circle"></i></button>
+            `;
+            namesContainer.appendChild(div);
+        });
+        document.querySelectorAll('.remove-name').forEach(btn => {
+            btn.onclick = (e) => {
+                const idx = parseInt(btn.getAttribute('data-idx'));
+                const inputs = document.querySelectorAll('.name-field');
+                if (inputs.length <= 3) { showToast("Keep at least 3 names", "error"); return; }
+                const newNames = Array.from(inputs).map(inp => inp.value).filter((_, i) => i !== idx);
+                renderNameInputs(newNames);
+            };
+        });
+    }
+
+    function getCurrentNames() {
+        const inputs = document.querySelectorAll('.name-field');
+        return Array.from(inputs).map(inp => inp.value.trim().toLowerCase()).filter(v => v.length > 0);
+    }
+
+    addNameBtn.onclick = () => {
+        const current = getCurrentNames();
+        current.push('new');
+        renderNameInputs(current);
+    };
+    suggestBtn.onclick = () => {
+        let current = getCurrentNames();
+        let merged = [...current, ...SUGGESTIONS];
+        merged = [...new Map(merged.map(n => [n, n])).values()];
+        if (merged.length > 30) merged = merged.slice(0, 30);
+        renderNameInputs(merged);
+        showToast(`Now ${merged.length} names`, "success");
+    };
+    resetBtn.onclick = () => renderNameInputs([...DEFAULT_NAMES]);
+    renderNameInputs([...DEFAULT_NAMES]);
+
+    // ---------- Generation logic (client-side) ----------
+    function combinations(arr, k) {
+        const result = [];
+        function helper(start, current) {
+            if (current.length === k) { result.push([...current]); return; }
+            for (let i = start; i < arr.length; i++) {
+                current.push(arr[i]);
+                helper(i + 1, current);
+                current.pop();
+            }
+        }
+        helper(0, []);
+        return result;
+    }
+
+    function generateLocalParts(names, minLen, maxLen) {
+        const cleaned = names.map(n => n.toLowerCase().replace(/[^a-z0-9]/g, ''));
+        const unique = new Set();
+        for (let len = minLen; len <= maxLen; len++) {
+            const combos = combinations(cleaned, len);
+            for (const combo of combos) {
+                unique.add(combo.join(''));
+                unique.add(combo.join('.'));
+                unique.add(combo.join('_'));
+                if (len >= 2) unique.add(combo.map(p => p[0]).join('') + combo[combo.length-1]);
+            }
+        }
+        return Array.from(unique);
+    }
+
+    function addNumericVariants(parts, targetCount) {
+        const suffixes = ['', '2023', '2024', '2025', '2026', '01', '02', '03', '04', '05', '10', '99', '123', '456'];
+        const result = [];
+        for (let p of parts) {
+            for (let sfx of suffixes) { result.push(p + sfx); if (result.length > targetCount * 2) break; }
+            if (result.length > targetCount * 2) break;
+        }
+        for (let i = 0; i < parts.length && result.length < targetCount * 1.5; i++) {
+            result.push(parts[i] + Math.floor(Math.random() * 90 + 10));
+        }
+        return [...new Set(result)];
+    }
+
+    function generateEmails(userNames, totalCount, comboLengths) {
+        if (userNames.length < 3) throw new Error("Need at least 3 names");
+        const minLen = Math.min(...comboLengths);
+        const maxLen = Math.max(...comboLengths);
+        let baseParts = generateLocalParts(userNames, minLen, maxLen);
+        if (baseParts.length < 100) baseParts.push(...userNames);
+        baseParts = [...new Set(baseParts)];
+        let withNumbers = addNumericVariants(baseParts, totalCount);
+        for (let i = withNumbers.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [withNumbers[i], withNumbers[j]] = [withNumbers[j], withNumbers[i]];
+        }
+        const emails = [];
+        for (let i = 0; i < totalCount && i < withNumbers.length; i++) emails.push(`${withNumbers[i]}@gmail.com`);
+        let idx = 0;
+        while (emails.length < totalCount) {
+            emails.push(`${withNumbers[idx % withNumbers.length]}${Math.floor(idx / withNumbers.length) + 1}@gmail.com`);
+            idx++;
+        }
+        return emails.slice(0, totalCount);
+    }
+
+    generateBtn.onclick = () => {
+        let names = getCurrentNames();
+        if (names.length < 3) { showToast("Add at least 3 names", "error"); return; }
+        let count = parseInt(emailCountInput.value, 10);
+        if (isNaN(count)) count = 1000;
+        if (count < 10) count = 10;
+        if (count > 10000) count = 10000;
+        emailCountInput.value = count;
+        const lengths = [];
+        if (combo2.checked) lengths.push(2);
+        if (combo3.checked) lengths.push(3);
+        if (combo4.checked) lengths.push(4);
+        if (combo5.checked) lengths.push(5);
+        if (lengths.length === 0) { showToast("Select combination lengths", "error"); return; }
+        generateBtn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i> Generating...';
+        generateBtn.disabled = true;
+        setTimeout(() => {
+            try {
+                const emails = generateEmails(names, count, lengths);
+                currentEmails = emails;
+                displayEmails(emails);
+                countBadge.innerText = `${emails.length} addresses`;
+                showToast(`✅ Generated ${emails.length} Gmails`, "success");
+                sendEmailjsBtn.disabled = false;
+            } catch (err) {
+                showToast("❌ " + err.message, "error");
+                currentEmails = [];
+                displayEmails([]);
+                countBadge.innerText = `0 addresses`;
+                sendEmailjsBtn.disabled = true;
+            } finally {
+                generateBtn.innerHTML = '<i class="fas fa-envelope-open-text mr-2"></i> Generate Gmail addresses';
+                generateBtn.disabled = false;
+            }
+        }, 50);
+    };
+
+    function displayEmails(emails) {
+        if (!emails.length) { emailOutputDiv.innerHTML = '<div class="text-gray-400 text-center py-10">No emails yet.</div>'; return; }
+        const container = document.createElement('div');
+        container.className = 'flex flex-wrap gap-1';
+        emails.slice(0, 800).forEach(email => {
+            const chip = document.createElement('span');
+            chip.className = 'email-chip';
+            chip.innerText = email;
+            container.appendChild(chip);
+        });
+        if (emails.length > 800) container.appendChild(Object.assign(document.createElement('div'), { className: 'text-xs text-gray-500 mt-2', innerText: `+ ${emails.length - 800} more` }));
+        emailOutputDiv.innerHTML = '';
+        emailOutputDiv.appendChild(container);
+    }
+
+    copyBtn.onclick = () => {
+        if (!currentEmails.length) { showToast("No emails to copy", "error"); return; }
+        navigator.clipboard.writeText(currentEmails.join('\n'));
+        showToast(`📋 Copied ${currentEmails.length} emails`, "success");
+    };
+
+    // ---------- EmailJS sending (no backend) ----------
+    async function sendWithEmailJS() {
+        if (!currentEmails.length) { showToast("Generate emails first", "error"); return; }
+        const publicKey = publicKeyInput.value.trim();
+        const serviceId = serviceIdInput.value.trim();
+        const templateId = templateIdInput.value.trim();
+        if (!publicKey || !serviceId || !templateId) { showToast("Fill EmailJS credentials (Public Key, Service ID, Template ID)", "error"); return; }
+        const replyTo = senderEmail.value.trim();
+        if (!replyTo) { showToast("Your email (reply‑to) is required", "error"); return; }
+        const subject = emailSubject.value.trim() || "Message from Gmail Forge";
+        const messageText = emailMessage.value.trim();
+        if (!messageText) { showToast("Write a message", "error"); return; }
+        const fromName = senderName.value.trim() || "Gmail Forge User";
+
+        // Initialize EmailJS
+        emailjs.init({ publicKey: publicKey });
+
+        sendEmailjsBtn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i> Sending...';
+        sendEmailjsBtn.disabled = true;
+        sendStatusDiv.classList.remove('hidden');
+        sendStatusDiv.innerHTML = '<span class="text-yellow-600">⏳ Sending to each recipient one by one (EmailJS limit). This may take a while...</span>';
+
+        let successCount = 0;
+        let failCount = 0;
+        const total = currentEmails.length;
+        // EmailJS free tier allows 200 emails/month. We'll send one per recipient (BCC not supported directly by EmailJS).
+        // We'll notify the user that it will use one email per recipient.
+        if (total > 200) {
+            sendStatusDiv.innerHTML = `<span class="text-red-600">⚠️ EmailJS free plan allows only 200 emails/month. You have ${total} recipients. Sending will stop after 200 or fail. Upgrade or use a smaller list.</span>`;
+            sendEmailjsBtn.disabled = false;
+            sendEmailjsBtn.innerHTML = '<i class="fas fa-broadcast-tower mr-2"></i> Send to ALL generated (BCC)';
+            return;
+        }
+
+        for (let i = 0; i < total; i++) {
+            const toEmail = currentEmails[i];
+            try {
+                const templateParams = {
+                    to_email: toEmail,
+                    to_name: toEmail.split('@')[0],
+                    from_name: fromName,
+                    from_email: replyTo,
+                    reply_to: replyTo,
+                    subject: subject,
+                    message: messageText
+                };
+                await emailjs.send(serviceId, templateId, templateParams);
+                successCount++;
+                sendStatusDiv.innerHTML = `<span>📤 Sent ${successCount}/${total}...</span>`;
+            } catch (err) {
+                failCount++;
+                console.error(err);
+                sendStatusDiv.innerHTML = `<span class="text-red-500">❌ Failed for ${toEmail}</span>`;
+            }
+            // small delay to avoid rate limiting
+            await new Promise(r => setTimeout(r, 500));
+        }
+
+        sendStatusDiv.innerHTML = `<span class="text-green-600">✅ Done. Success: ${successCount}, Failed: ${failCount}</span>`;
+        showToast(`Sent ${successCount} emails`, successCount > 0 ? "success" : "error");
+        sendEmailjsBtn.innerHTML = '<i class="fas fa-broadcast-tower mr-2"></i> Send to ALL generated (BCC)';
+        sendEmailjsBtn.disabled = false;
+        setTimeout(() => sendStatusDiv.classList.add('hidden'), 8000);
+    }
+
+    sendEmailjsBtn.onclick = sendWithEmailJS;
+
+    function showToast(msg, type) {
+        const toast = document.createElement('div');
+        toast.className = `fixed bottom-5 right-5 z-50 px-4 py-2 rounded-lg text-white text-sm ${type === 'success' ? 'bg-green-600' : 'bg-red-600'} shadow-lg transition-opacity`;
+        toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'} mr-2"></i>${msg}`;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+</script>
+</body>
+</html>
